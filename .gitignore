@@ -1,0 +1,12 @@
+# configurações com credenciais e dados locais
+config.ini
+*.db
+*.sqlite
+cadastro_cnpjs.json
+logs/
+saida/
+saida_demo/
+exemplo/demo/
+__pycache__/
+*.pyc
+*.bak*

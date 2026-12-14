@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carteira DataCob – painel gerencial</title>
+<style>
+.viz-root{
+  color-scheme:light;
+  --page:#f6f7f9; --surface-1:#ffffff; --text-primary:#191919; --text-secondary:#666666;
+  --grid:#e7e7e7; --axis:#c2c2c2; --border:rgba(11,11,11,.10); --hover:rgba(11,11,11,.04);
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894;
+  --seq-0:#c4defa; --seq-1:#9dc8f7; --seq-2:#84b9f3; --seq-3:#519ced; --seq-4:#2370cd; --seq-5:#1b64be; --seq-6:#1757ac; --seq-7:#0f4a96; --seq-8:#0b3a78;
+  --good-text:#006c10; --bad-text:#b42318; --critical:#dc3c3d; --critical-bg:#fdf0f0;
+}
+@media (prefers-color-scheme:dark){
+  :root:where(:not([data-theme="light"])) .viz-root{
+    color-scheme:dark; --page:#0b0b0b; --surface-1:#191919; --text-primary:#efefef; --text-secondary:#9c9c9c;
+    --grid:#303030; --axis:#474747; --border:rgba(255,255,255,.10); --hover:rgba(255,255,255,.05);
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888;
+    --seq-0:#123f7a; --seq-1:#1757ac; --seq-2:#1b64be; --seq-3:#2370cd; --seq-4:#257de0; --seq-5:#338ced; --seq-6:#6aabf1; --seq-7:#9dc8f7; --seq-8:#c4defa;
+    --good-text:#53c556; --bad-text:#eb6263; --critical-bg:#2a1616;
+  }
+}
+:root[data-theme="dark"] .viz-root{
+  color-scheme:dark; --page:#0b0b0b; --surface-1:#191919; --text-primary:#efefef; --text-secondary:#9c9c9c;
+  --grid:#303030; --axis:#474747; --border:rgba(255,255,255,.10); --hover:rgba(255,255,255,.05);
+  --series-1:#338ced; --series-2:#e76624; --series-3:#00a888;
+  --seq-0:#123f7a; --seq-1:#1757ac; --seq-2:#1b64be; --seq-3:#2370cd; --seq-4:#257de0; --seq-5:#338ced; --seq-6:#6aabf1; --seq-7:#9dc8f7; --seq-8:#c4defa;
+  --good-text:#53c556; --bad-text:#eb6263; --critical-bg:#2a1616;
+}
+*{box-sizing:border-box} html,body{margin:0}
+.viz-root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--page);color:var(--text-primary);min-height:100vh;padding:22px;font-size:14px}
+.wrap{max-width:1320px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:22px;margin:0 0 4px;font-weight:650}
+.sub{color:var(--text-secondary);font-size:13px}
+.demo{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;background:#fbb315;color:#0b0b0b;vertical-align:middle}
+.alerta{display:flex;gap:10px;border-left:4px solid var(--critical);background:var(--critical-bg);padding:10px 14px;border-radius:4px;margin-bottom:14px}
+.alerta ul{margin:4px 0 0 18px;padding:0}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:14px;flex-wrap:wrap}
+.tabs button{font:inherit;font-size:14px;border:0;background:none;color:var(--text-secondary);padding:9px 14px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected="true"]{color:var(--text-primary);border-bottom-color:var(--text-primary);font-weight:600}
+.filtros{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px}
+.filtros label{font-size:12px;color:var(--text-secondary);display:flex;flex-direction:column;gap:4px}
+select{font:inherit;padding:6px 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);min-width:200px;max-width:320px}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden;background:var(--surface-1)}
+.seg button{font:inherit;font-size:13px;border:0;background:none;color:var(--text-primary);padding:6px 11px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--text-primary);color:var(--surface-1);font-weight:600}
+.limpar{font:inherit;font-size:12px;border:1px solid var(--border);background:var(--surface-1);color:var(--text-secondary);border-radius:6px;padding:6px 10px;cursor:pointer}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:10px;margin-bottom:12px}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+.kpi .t{font-size:12px;color:var(--text-secondary)} .kpi .v{font-size:22px;font-weight:650;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.kpi .d{font-size:12px;color:var(--text-secondary)}
+.up-bad{color:var(--bad-text)} .down-good{color:var(--good-text)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+@media (max-width:980px){.grid2{grid-template-columns:1fr}}
+.card h2{font-size:15px;margin:0 0 2px;font-weight:600} .card .desc{font-size:12px;color:var(--text-secondary);margin-bottom:10px}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--text-secondary);margin-bottom:4px;flex-wrap:wrap}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.legend i.sq{height:10px;width:10px;border-radius:2px}
+.chart{position:relative;width:100%} svg text{font-family:inherit}
+.tip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);box-shadow:0 4px 16px rgba(0,0,0,.12);border-radius:8px;padding:8px 10px;font-size:12px;white-space:nowrap;opacity:0;transition:opacity .08s;z-index:5}
+.tip .h{font-weight:600;margin-bottom:4px} .tip .r{display:flex;justify-content:space-between;gap:14px;font-variant-numeric:tabular-nums}
+.tip .k{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:7px 9px;border-bottom:1px solid var(--grid);text-align:left}
+th{font-size:11.5px;color:var(--text-secondary);font-weight:600;white-space:nowrap;cursor:pointer;user-select:none;vertical-align:bottom}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr:hover{background:var(--hover)} tbody tr.click{cursor:pointer}
+tfoot td{font-weight:650;border-top:1px solid var(--axis)}
+.vazio{padding:30px;text-align:center;color:var(--text-secondary)}
+.nota{font-size:11.5px;color:var(--text-secondary);margin-top:8px}
+.stack{display:flex;height:26px;border-radius:5px;overflow:hidden;gap:2px;margin:6px 0 8px}
+.stack div{height:100%}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="viz-root"><div class="wrap">
+  <header>
+    <div><h1>Carteira – painel gerencial <span id="demo" class="demo" hidden>DEMONSTRAÇÃO</span></h1><div class="sub" id="sub"></div></div>
+  </header>
+  <div id="alertas"></div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="geral" aria-selected="true">Visão geral</button>
+    <button role="tab" data-tab="fundo">Por fundo</button>
+    <button role="tab" data-tab="conv">Por convênio</button>
+    <button role="tab" data-tab="evol">Evolução</button>
+    <button role="tab" data-tab="def">Definições</button>
+  </nav>
+  <div class="filtros" id="filtros">
+    <label>Fundo<select id="fFundo"></select></label>
+    <label>Convênio<select id="fConv"></select></label>
+    <label id="lComp">Comparar com<span class="seg" id="fComp"><button data-c="dia" aria-pressed="true">Dia anterior</button><button data-c="sem">7 dias</button><button data-c="mes">30 dias</button></span></label>
+    <label id="lPer" hidden>Período<span class="seg" id="fPer"><button data-d="30">30 dias</button><button data-d="90" aria-pressed="true">90 dias</button><button data-d="180">180 dias</button></span></label>
+    <button class="limpar" id="limpar">Limpar filtros</button>
+  </div>
+
+  <section id="t-geral">
+    <div class="kpis" id="kpis"></div>
+    <div class="grid2">
+      <div class="card"><h2>Aging e PDD</h2><div class="desc">Saldo em aberto por faixa de atraso do contrato (maior atraso entre as parcelas) e nível de risco</div><div class="chart" id="cAging"></div><div class="tbl"><table id="tAging"></table></div></div>
+      <div class="card"><h2>Situação dos contratos</h2><div class="desc">Quantidade de contratos por situação</div><div id="situacao"></div>
+        <h2 style="margin-top:18px">Recebimentos por dia</h2><div class="desc">Recibos não cancelados, últimos 30 dias (R$)</div><div class="chart" id="cReceb"></div>
+        <h2 style="margin-top:18px">Recebido por tipo de baixa</h2><div class="desc">Classificação pelo tipo de pagamento do recibo (vale para recibos emitidos a partir de 15/10/2026)</div><div class="tbl"><table id="tTipos"></table></div></div>
+    </div>
+  </section>
+  <section id="t-fundo" hidden><div class="card"><h2>Indicadores por fundo</h2><div class="desc" id="dFundo"></div><div class="tbl"><table id="tFundo"></table></div><div class="nota">Clique numa linha para ver a visão geral daquele fundo.</div></div>
+    <div class="card" style="margin-top:12px"><h2>Aging por fundo</h2><div class="desc">% do saldo em aberto em cada faixa de atraso</div><div class="tbl"><table id="aFundo"></table></div></div></section>
+  <section id="t-conv" hidden><div class="card"><h2>Indicadores por convênio</h2><div class="desc" id="dConv"></div><div class="tbl"><table id="tConv"></table></div><div class="nota">Clique numa linha para ver a visão geral daquele convênio.</div></div>
+    <div class="card" style="margin-top:12px"><h2>Aging por convênio</h2><div class="desc">% do saldo em aberto em cada faixa de atraso</div><div class="tbl"><table id="aConv"></table></div></div></section>
+  <section id="t-evol" hidden>
+    <div class="grid2">
+      <div class="card"><h2>Inadimplência e over</h2><div class="desc">% do saldo em aberto</div>
+        <div class="legend"><span><i style="background:var(--series-1)"></i>Inadimplência</span><span><i style="background:var(--series-2)"></i>Over 30</span><span><i style="background:var(--series-3)"></i>Over 90</span></div><div class="chart" id="eInad"></div></div>
+      <div class="card"><h2>Saldo em aberto e PDD</h2><div class="desc">R$</div>
+        <div class="legend"><span><i style="background:var(--series-1)"></i>Saldo em aberto</span><span><i style="background:var(--series-2)"></i>PDD</span></div><div class="chart" id="eSaldo"></div></div>
+      <div class="card"><h2>Contratos em aberto</h2><div class="desc">Quantidade, por dia</div><div class="chart" id="eAberto"></div></div>
+      <div class="card"><h2>Contratos liquidados por dia</h2><div class="desc">Passaram de “em aberto” para “liquidado”</div><div class="chart" id="eLiq"></div></div>
+    </div>
+    <div class="card"><h2>Evolução semanal</h2><div class="desc">Foto de cada semana (mesmo dia da semana de hoje) e variação contra a semana anterior</div><div class="tbl"><table id="tSem"></table></div></div>
+  </section>
+  <section id="t-def" hidden><div class="card"><h2>Como cada indicador é calculado</h2><div class="tbl"><table id="tDef"></table></div></div></section>
+</div></div>
+<script>
+const D = /*__DADOS__*/null;
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const brl=v=>(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const brlC=v=>{const a=Math.abs(v);return a>=1e9?'R$ '+(v/1e9).toLocaleString('pt-BR',{maximumFractionDigits:1})+' bi':a>=1e6?'R$ '+(v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mi':a>=1e3?'R$ '+(v/1e3).toLocaleString('pt-BR',{maximumFractionDigits:0})+' mil':brl(v);};
+const int=v=>(v||0).toLocaleString('pt-BR');
+const pct=(v,c=1)=>((v||0)*100).toLocaleString('pt-BR',{minimumFractionDigits:c,maximumFractionDigits:c})+'%';
+const pp=v=>(v>0?'+':'')+(v*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' p.p.';
+const dtBR=s=>s?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4):'—', dtC=s=>s.slice(8,10)+'/'+s.slice(5,7);
+const css=n=>getComputedStyle($('.viz-root')).getPropertyValue(n).trim();
+const NS='http://www.w3.org/2000/svg';
+function el(t,a={},p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const st={tab:'geral',fundo:'',conv:'',comp:'dia',dias:90};
+
+/* ---------- índices por data ---------- */
+const CART={},SIT={},REC={};
+let DATAS=[];
+function idx(){
+  D.cart.forEach(r=>(CART[r[0]]=CART[r[0]]||[]).push(r));
+  D.sit.forEach(r=>(SIT[r[0]]=SIT[r[0]]||[]).push(r));
+  D.receb.forEach(r=>(REC[r[0]]=REC[r[0]]||[]).push(r));
+  DATAS=Object.keys(SIT).sort();
+}
+const ok=(r,f)=>(!f.fundo||r[1]===f.fundo)&&(!f.conv||r[2]===f.conv);
+function dataRef(dias){const a=new Date(D.hoje+'T00:00:00');a.setDate(a.getDate()-dias);const alvo=a.toISOString().slice(0,10);
+  const antes=DATAS.filter(d=>d<=alvo);return antes.length?antes[antes.length-1]:(DATAS[0]<D.hoje?DATAS[0]:null);}
+const REFS={dia:1,sem:7,mes:30};
+/* mesma regra do Python (relatorios._soma_ind) */
+function ind(data,f,iniPer){
+  if(!data)return null;
+  const s={total:0,aberto:0,liq:0,dev:0,emAtraso:0,saldo:0,venc:0,pdd:0,o30:0,o60:0,o90:0,liqPer:0,receb:0};
+  (SIT[data]||[]).forEach(r=>{if(!ok(r,f))return;s.total+=r[3];s.aberto+=r[4];s.liq+=r[5];s.dev+=r[6];});
+  (CART[data]||[]).forEach(r=>{if(!ok(r,f))return;const fx=D.faixas[r[3]];s.saldo+=r[5];s.venc+=r[6];s.pdd+=r[7];
+    if(r[3]>0)s.emAtraso+=r[4];if(fx.min>30)s.o30+=r[5];if(fx.min>60)s.o60+=r[5];if(fx.min>90)s.o90+=r[5];});
+  const ini=iniPer||data.slice(0,8)+'01', dentro=dt=>iniPer?(dt>ini&&dt<=data):(dt>=ini&&dt<=data);
+  for(const dt of DATAS){if(!dentro(dt))continue;(SIT[dt]||[]).forEach(r=>{if(ok(r,f))s.liqPer+=r[7];});}
+  for(const dt in REC){if(!dentro(dt))continue;REC[dt].forEach(r=>{if(ok(r,f))s.receb+=r[3];});}
+  const dv=(a,b)=>b?a/b:0;
+  Object.assign(s,{inad:dv(s.venc,s.saldo),over30:dv(s.o30,s.saldo),over60:dv(s.o60,s.saldo),over90:dv(s.o90,s.saldo),pctPdd:dv(s.pdd,s.saldo),pctAtraso:dv(s.emAtraso,s.aberto)});
+  return s;
+}
+function agingDe(data,f){const out=D.faixas.map((fx,i)=>({i,nome:fx.nome,rating:fx.rating,pPdd:fx.pdd,qtd:0,saldo:0,venc:0,pdd:0}));
+  (CART[data]||[]).forEach(r=>{if(!ok(r,f))return;const o=out[r[3]];o.qtd+=r[4];o.saldo+=r[5];o.venc+=r[6];o.pdd+=r[7];});return out;}
+const filtro=()=>({fundo:st.fundo,conv:st.conv});
+
+/* ---------- init ---------- */
+function init(){
+  if(!D||!D.sit||!D.sit.length){$('.wrap').innerHTML='<div class="vazio">Sem dados ainda. Rode a carga inicial.</div>';return;}
+  idx();
+  $('#demo').hidden=!D.demo;
+  $('#sub').textContent=`Posição em ${dtBR(D.hoje)} · atualizado em ${D.gerado_em} · fonte DataCob`;
+  if(D.alertas&&D.alertas.length)$('#alertas').innerHTML=`<div class="alerta" role="alert"><span aria-hidden="true">⚠</span><div><b>Atenção – conferir antes de usar os números</b><ul>${D.alertas.map(a=>`<li>${esc(a)}</li>`).join('')}</ul></div></div>`;
+  fillSelects();
+  $('#fFundo').onchange=e=>{st.fundo=e.target.value;fillSelects();render();};
+  $('#fConv').onchange=e=>{st.conv=e.target.value;fillSelects();render();};
+  $('#limpar').onclick=()=>{st.fundo='';st.conv='';fillSelects();render();};
+  $$('#fComp button').forEach(b=>b.onclick=()=>{$$('#fComp button').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');st.comp=b.dataset.c;render();});
+  $$('#fPer button').forEach(b=>b.onclick=()=>{$$('#fPer button').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');st.dias=+b.dataset.d;render();});
+  $$('.tabs button').forEach(b=>b.onclick=()=>irPara(b.dataset.tab));
+  $('#tDef').innerHTML='<thead><tr><th>Indicador</th><th>Como é calculado</th></tr></thead><tbody>'+D.definicoes.map(([a,b])=>`<tr><td><b>${esc(a)}</b></td><td>${esc(b)}</td></tr>`).join('')+'</tbody>';
+  render();
+  let t;window.addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(render,120);});
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);
+}
+function irPara(tab){st.tab=tab;$$('.tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab===tab));
+  ['geral','fundo','conv','evol','def'].forEach(k=>$('#t-'+k).hidden=k!==tab);
+  $('#filtros').hidden=tab==='def';$('#lComp').hidden=tab==='evol';$('#lPer').hidden=tab!=='evol';render();}
+function fillSelects(){
+  const hoje=SIT[D.hoje]||[];
+  const fundos=[...new Set(hoje.filter(r=>!st.conv||r[2]===st.conv).map(r=>r[1]))].sort();
+  const convs=[...new Set(hoje.filter(r=>!st.fundo||r[1]===st.fundo).map(r=>r[2]))].sort();
+  $('#fFundo').innerHTML='<option value="">Todos os fundos</option>'+fundos.map(x=>`<option${x===st.fundo?' selected':''}>${esc(x)}</option>`).join('');
+  $('#fConv').innerHTML='<option value="">Todos os convênios</option>'+convs.map(x=>`<option${x===st.conv?' selected':''}>${esc(x)}</option>`).join('');
+}
+function render(){({geral:rGeral,fundo:()=>rVisao('fundo'),conv:()=>rVisao('conv'),evol:rEvol,def:()=>{}})[st.tab]();}
+
+/* ---------- visão geral ---------- */
+function delta(v,ruimSobe,tipo){if(v==null)return'<span>sem comparação</span>';
+  const lim=tipo==='p'?0.00005:0.5;if(Math.abs(v)<lim)return'estável';
+  const cls=ruimSobe==null?'':((v>0)===ruimSobe?'up-bad':'down-good');
+  const txt=tipo==='p'?pp(v):tipo==='r'?brl(Math.abs(v)):int(Math.abs(v));
+  return `<span class="${cls}">${v>0?'▲':'▼'} ${tipo==='p'?txt.replace('+',''):txt}</span>`;}
+function rGeral(){
+  const f=filtro(),ref=dataRef(REFS[st.comp]),h=ind(D.hoje,f),r=ind(ref,f),per=ref?ind(D.hoje,f,ref):null;
+  const rot={dia:'dia anterior',sem:'7 dias',mes:'30 dias'}[st.comp];
+  const dd=(k,ruim,t)=>r?delta(h[k]-r[k],ruim,t)+` vs. ${rot}`:'sem foto anterior';
+  const tiles=[
+    ['Contratos na carteira',int(h.total),`${int(h.aberto)} em aberto · ${int(h.liq)} liquidados`+(h.dev?` · ${int(h.dev)} devolvidos`:'')],
+    ['Saldo em aberto',brl(h.saldo),dd('saldo',null,'r')],
+    ['Inadimplência',pct(h.inad,2),dd('inad',true,'p')],
+    ['Over 30',pct(h.over30,2),dd('over30',true,'p')],
+    ['Over 90',pct(h.over90,2),dd('over90',true,'p')],
+    ['PDD',brl(h.pdd),`${pct(h.pctPdd,2)} do saldo · `+(r?delta(h.pdd-r.pdd,true,'r'):'')],
+    ['Contratos em atraso',int(h.emAtraso),`${pct(h.pctAtraso)} dos em aberto · `+(r?delta(h.emAtraso-r.emAtraso,true,'n'):'')],
+    ['Liquidados',int(per?per.liqPer:h.liqPer),per?`desde ${dtBR(ref)} · ${int(h.liqPer)} no mês`:'no mês'],
+    ['Recebido',brl(per?per.receb:h.receb),per?`desde ${dtBR(ref)} · ${brlC(h.receb)} no mês`:'no mês'],
+  ];
+  $('#kpis').innerHTML=tiles.map(([t,v,d])=>`<div class="card kpi"><div class="t">${t}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('');
+  const ag=agingDe(D.hoje,f),tot=ag.reduce((a,x)=>a+x.saldo,0);
+  barrasAging($('#cAging'),ag,tot);
+  $('#tAging').innerHTML=`<thead><tr><th>Faixa</th><th>Risco</th><th class="n">Contratos</th><th class="n">Saldo</th><th class="n">% saldo</th><th class="n">% PDD</th><th class="n">PDD</th></tr></thead><tbody>${ag.map(a=>`<tr><td>${a.nome}</td><td>${a.rating}</td><td class="n">${int(a.qtd)}</td><td class="n">${brl(a.saldo)}</td><td class="n">${pct(tot?a.saldo/tot:0)}</td><td class="n">${pct(a.pPdd)}</td><td class="n">${brl(a.pdd)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td></td><td class="n">${int(ag.reduce((a,x)=>a+x.qtd,0))}</td><td class="n">${brl(tot)}</td><td class="n">100%</td><td class="n">${pct(tot?ag.reduce((a,x)=>a+x.pdd,0)/tot:0)}</td><td class="n">${brl(ag.reduce((a,x)=>a+x.pdd,0))}</td></tr></tfoot>`;
+  const sit=[['Em aberto',h.aberto,'--series-1'],['Liquidados',h.liq,'--series-2'],['Devolvidos/encerrados',h.dev,'--series-3']].filter(x=>x[1]>0);
+  $('#situacao').innerHTML=`<div class="stack">${sit.map(([n,v,c])=>`<div title="${n}: ${int(v)}" style="flex:${v};background:var(${c})"></div>`).join('')}</div><div class="legend">${sit.map(([n,v,c])=>`<span><i class="sq" style="background:var(${c})"></i>${n}: <b>${int(v)}</b> (${pct(h.total?v/h.total:0)})</span>`).join('')}</div>`;
+  const ini=(()=>{const a=new Date(D.hoje+'T00:00:00');a.setDate(a.getDate()-29);return a.toISOString().slice(0,10);})();
+  const m={};for(const dt in REC){if(dt<ini)continue;REC[dt].forEach(r=>{if(ok(r,f))m[dt]=(m[dt]||0)+r[3];});}
+  colunas($('#cReceb'),Object.keys(m).sort().map(dt=>({data:dt,v:m[dt]})),brlC,brl,'Recebido');
+  // recebido por tipo de baixa: no mês, desde a data de comparação e nos últimos 30 dias
+  const TT=D.tiposBaixa||[],iniMes=D.hoje.slice(0,8)+'01',refT=dataRef(REFS[st.comp]),tb=TT.map(n=>({n,mes:0,qm:0,per:0,d30:0}));
+  for(const dt in REC){REC[dt].forEach(r=>{if(!ok(r,f)||r[4]==null)return;const x=tb[r[4]];if(!x)return;
+    if(dt>=iniMes&&dt<=D.hoje){x.mes+=r[3];x.qm+=(r[5]||0);} if(refT&&dt>refT&&dt<=D.hoje)x.per+=r[3]; if(dt>=ini&&dt<=D.hoje)x.d30+=r[3];});}
+  const tm=tb.reduce((a,x)=>a+x.mes,0),tl=tb.filter(x=>x.mes||x.per||x.d30);
+  $('#tTipos').innerHTML=`<thead><tr><th>Tipo de baixa</th><th class="n">Recibos no mês</th><th class="n">No mês</th><th class="n">% do mês</th><th class="n">Desde ${dtBR(refT)}</th><th class="n">Últimos 30 dias</th></tr></thead><tbody>${tl.map(x=>`<tr><td>${x.n}</td><td class="n">${int(x.qm)}</td><td class="n">${brl(x.mes)}</td><td class="n">${pct(tm?x.mes/tm:0)}</td><td class="n">${brl(x.per)}</td><td class="n">${brl(x.d30)}</td></tr>`).join('')||'<tr><td colspan="6" class="vazio">Sem recebimentos no período</td></tr>'}</tbody><tfoot><tr><td>Total</td><td class="n">${int(tb.reduce((a,x)=>a+x.qm,0))}</td><td class="n">${brl(tm)}</td><td class="n">100%</td><td class="n">${brl(tb.reduce((a,x)=>a+x.per,0))}</td><td class="n">${brl(tb.reduce((a,x)=>a+x.d30,0))}</td></tr></tfoot>`;
+}
+
+/* ---------- por fundo / por convênio ---------- */
+const ordem={fundo:{c:'saldo',asc:false},conv:{c:'saldo',asc:false}};
+function rVisao(tipo){
+  const pos=tipo==='fundo'?1:2,ref=dataRef(REFS[st.comp]),rot={dia:'dia anterior',sem:'7 dias',mes:'30 dias'}[st.comp];
+  $(tipo==='fundo'?'#dFundo':'#dConv').textContent=`Posição em ${dtBR(D.hoje)}; variações contra ${rot} (${dtBR(ref)})`+(tipo==='fundo'&&st.conv?` · convênio: ${st.conv}`:'')+(tipo==='conv'&&st.fundo?` · fundo: ${st.fundo}`:'');
+  const nomes=[...new Set((SIT[D.hoje]||[]).map(r=>r[pos]))];
+  const rows=nomes.map(nm=>{const f=tipo==='fundo'?{fundo:nm,conv:st.conv}:{fundo:st.fundo,conv:nm};const h=ind(D.hoje,f),r=ind(ref,f),per=ref?ind(D.hoje,f,ref):null;
+    return {nome:nm,...h,liqP:per?per.liqPer:null,dInad:r?h.inad-r.inad:null,dO90:r?h.over90-r.over90:null};}).filter(x=>x.total>0);
+  const o=ordem[tipo];rows.sort((a,b)=>{const x=a[o.c],y=b[o.c];return(x<y?-1:x>y?1:0)*(o.asc?1:-1);});
+  const cols=[['nome',tipo==='fundo'?'Fundo':'Convênio'],['total','Contratos',1,'n'],['aberto','Em aberto',1,'n'],['liq','Liquidados',1,'n'],['liqP','Liquidados no período',1,'n'],['saldo','Saldo em aberto',1,'r'],['venc','Saldo vencido',1,'r'],['inad','Inadimpl.',1,'p'],['dInad','Var. inadimpl.',1,'dp'],['over30','Over 30',1,'p'],['over90','Over 90',1,'p'],['dO90','Var. over 90',1,'dp'],['pdd','PDD',1,'r'],['pctPdd','PDD/saldo',1,'p']];
+  const fmt=(t,v)=>v==null?'—':t==='n'?int(v):t==='r'?brl(v):t==='p'?pct(v,2):t==='dp'?delta(v,true,'p'):esc(v);
+  const T=ind(D.hoje,filtro());
+  const tb=$(tipo==='fundo'?'#tFundo':'#tConv');
+  tb.innerHTML=`<thead><tr>${cols.map(([c,n,num])=>`<th class="${num?'n':''}" data-c="${c}">${n}${o.c===c?(o.asc?' ↑':' ↓'):''}</th>`).join('')}</tr></thead>
+   <tbody>${rows.map(r=>`<tr class="click" data-nome="${esc(r.nome)}">${cols.map(([c,,num,t])=>`<td class="${num?'n':''}">${fmt(t,r[c])}</td>`).join('')}</tr>`).join('')}</tbody>
+   <tfoot><tr><td>Total</td><td class="n">${int(T.total)}</td><td class="n">${int(T.aberto)}</td><td class="n">${int(T.liq)}</td><td class="n"></td><td class="n">${brl(T.saldo)}</td><td class="n">${brl(T.venc)}</td><td class="n">${pct(T.inad,2)}</td><td></td><td class="n">${pct(T.over30,2)}</td><td class="n">${pct(T.over90,2)}</td><td></td><td class="n">${brl(T.pdd)}</td><td class="n">${pct(T.pctPdd,2)}</td></tr></tfoot>`;
+  tb.querySelectorAll('th').forEach(th=>th.onclick=()=>{const c=th.dataset.c;ordem[tipo]={c,asc:o.c===c?!o.asc:false};rVisao(tipo);});
+  tb.querySelectorAll('tbody tr').forEach(tr=>tr.onclick=()=>{if(tipo==='fundo')st.fundo=tr.dataset.nome;else st.conv=tr.dataset.nome;fillSelects();irPara('geral');});
+  // aging (heatmap de % do saldo)
+  const at=$(tipo==='fundo'?'#aFundo':'#aConv');
+  const linhas=rows.map(r=>{const f=tipo==='fundo'?{fundo:r.nome,conv:st.conv}:{fundo:st.fundo,conv:r.nome};const ag=agingDe(D.hoje,f),tot=ag.reduce((a,x)=>a+x.saldo,0);return{nome:r.nome,tot,ag};});
+  at.innerHTML=`<thead><tr><th>${tipo==='fundo'?'Fundo':'Convênio'}</th><th class="n">Saldo</th>${D.faixas.map(fx=>`<th class="n">${fx.nome.replace(' dias','')}<br><span style="font-weight:400">${fx.rating} · ${pct(fx.pdd)}</span></th>`).join('')}</tr></thead><tbody>${linhas.map(l=>`<tr><td>${esc(l.nome)}</td><td class="n">${brlC(l.tot)}</td>${l.ag.map(a=>{const p=l.tot?a.saldo/l.tot:0;return `<td class="n" title="${brl(a.saldo)}" style="${p>0?`background:color-mix(in srgb, var(--seq-${Math.min(8,a.i)}) ${Math.round(15+p*85)}%, transparent)`:''}">${p?pct(p):'—'}</td>`;}).join('')}</tr>`).join('')}</tbody>`;
+}
+
+/* ---------- evolução ---------- */
+function rEvol(){
+  const f=filtro(),a=new Date(D.hoje+'T00:00:00');a.setDate(a.getDate()-st.dias+1);const ini=a.toISOString().slice(0,10);
+  const s=DATAS.filter(d=>d>=ini).map(d=>{const i=ind(d,f,null);let liqDia=0;(SIT[d]||[]).forEach(r=>{if(ok(r,f))liqDia+=r[7];});return{data:d,...i,liqDia};});
+  linhas($('#eInad'),s,[['inad','--series-1','Inadimplência'],['over30','--series-2','Over 30'],['over90','--series-3','Over 90']],v=>pct(v,1),v=>pct(v,2));
+  linhas($('#eSaldo'),s,[['saldo','--series-1','Saldo em aberto'],['pdd','--series-2','PDD']],brlC,brl);
+  linhas($('#eAberto'),s,[['aberto','--series-1','Contratos em aberto']],int,int);
+  colunas($('#eLiq'),s.map(x=>({data:x.data,v:x.liqDia})),int,int,'Liquidados');
+  // semanal
+  const sem=[];for(let k=0;k<9;k++){const d=dataRef(7*k);if(d&&!sem.includes(d))sem.push(d);}
+  const L=sem.map(d=>({d,...ind(d,f)}));
+  const cols=[['aberto','Em aberto','n'],['saldo','Saldo em aberto','r'],['inad','Inadimpl.','p'],['over30','Over 30','p'],['over90','Over 90','p'],['pdd','PDD','r'],['pctPdd','PDD/saldo','p']];
+  $('#tSem').innerHTML=`<thead><tr><th>Semana (foto)</th>${cols.map(c=>`<th class="n">${c[1]}</th>`).join('')}<th class="n">Var. inadimpl.</th><th class="n">Var. over 90</th></tr></thead><tbody>${L.map((x,i)=>{const p=L[i+1];return`<tr><td>${dtBR(x.d)}</td>${cols.map(([k,,t])=>`<td class="n">${t==='n'?int(x[k]):t==='r'?brl(x[k]):pct(x[k],2)}</td>`).join('')}<td class="n">${p?delta(x.inad-p.inad,true,'p'):'—'}</td><td class="n">${p?delta(x.over90-p.over90,true,'p'):'—'}</td></tr>`;}).join('')}</tbody>`;
+}
+
+/* ---------- gráficos ---------- */
+function niceMax(v){if(v<=0)return 1;const p=Math.pow(10,Math.floor(Math.log10(v)));const n=v/p;return(n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p;}
+function tip(box){let t=box.querySelector('.tip');if(!t){t=document.createElement('div');t.className='tip';box.appendChild(t);}return t;}
+function posTip(t,box,x,y){const w=t.offsetWidth,bw=box.clientWidth;t.style.left=Math.min(Math.max(x+12,0),bw-w)+'px';t.style.top=Math.max(y-t.offsetHeight-8,0)+'px';t.style.opacity=1;}
+function linhas(box,dados,ser,fmtEixo,fmtTip){
+  box.innerHTML='';if(dados.length<1){box.innerHTML='<div class="vazio">Sem dados no período</div>';return;}
+  const W=box.clientWidth,H=240,m={l:64,r:78,t:10,b:26},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const svg=el('svg',{width:W,height:H,role:'img'},box);
+  const max=niceMax(Math.max(...dados.flatMap(d=>ser.map(s=>d[s[0]])))*1.08||1);
+  const x=i=>m.l+(dados.length===1?iw/2:i*iw/(dados.length-1)),y=v=>m.t+ih-v/max*ih;
+  for(let i=0;i<=4;i++){const v=max*i/4;el('line',{x1:m.l,x2:m.l+iw,y1:y(v),y2:y(v),stroke:i?css('--grid'):css('--axis')},svg);const t=el('text',{x:m.l-8,y:y(v)+4,'text-anchor':'end','font-size':11,fill:css('--text-secondary')},svg);t.textContent=fmtEixo(v);}
+  const passo=Math.max(1,Math.ceil(dados.length/7));
+  dados.forEach((d,i)=>{if(i%passo===0||i===dados.length-1){const t=el('text',{x:x(i),y:H-7,'text-anchor':'middle','font-size':11,fill:css('--text-secondary')},svg);t.textContent=dtC(d.data);}});
+  const ult=dados.length-1,ys=[];
+  ser.forEach(([k,c])=>{el('path',{d:dados.map((d,i)=>(i?'L':'M')+x(i)+','+y(d[k])).join(''),fill:'none',stroke:css(c),'stroke-width':2,'stroke-linejoin':'round'},svg);
+    el('circle',{cx:x(ult),cy:y(dados[ult][k]),r:4,fill:css(c),stroke:css('--surface-1'),'stroke-width':2},svg);ys.push([y(dados[ult][k]),k]);});
+  ys.sort((a,b)=>a[0]-b[0]);for(let i=1;i<ys.length;i++)if(ys[i][0]-ys[i-1][0]<13)ys[i][0]=ys[i-1][0]+13;
+  ys.forEach(([yy,k])=>{const t=el('text',{x:x(ult)+8,y:yy+4,'font-size':11,fill:css('--text-primary')},svg);t.textContent=fmtEixo(dados[ult][k]);});
+  const cross=el('line',{y1:m.t,y2:m.t+ih,stroke:css('--axis'),opacity:0},svg),hit=el('rect',{x:m.l,y:m.t,width:iw,height:ih,fill:'transparent'},svg),t=tip(box);
+  hit.addEventListener('mousemove',ev=>{const r=svg.getBoundingClientRect(),i=Math.max(0,Math.min(ult,Math.round((ev.clientX-r.left-m.l)/(iw/Math.max(1,ult)))));const d=dados[i];
+    cross.setAttribute('x1',x(i));cross.setAttribute('x2',x(i));cross.setAttribute('opacity',1);
+    t.innerHTML=`<div class="h">${dtBR(d.data)}</div>`+ser.map(([k,c,n])=>`<div class="r"><span><i class="k" style="background:${css(c)}"></i>${n}</span><b>${fmtTip(d[k])}</b></div>`).join('');posTip(t,box,x(i),y(d[ser[0][0]]));});
+  hit.addEventListener('mouseleave',()=>{t.style.opacity=0;cross.setAttribute('opacity',0);});
+}
+function colunas(box,dados,fmtEixo,fmtTip,nome){
+  box.innerHTML='';if(!dados.length||!dados.some(d=>d.v>0)){box.innerHTML=`<div class="vazio">Nenhum registro de ${nome.toLowerCase()} no período</div>`;return;}
+  const W=box.clientWidth,H=200,m={l:60,r:8,t:10,b:26},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const svg=el('svg',{width:W,height:H,role:'img'},box),max=niceMax(Math.max(...dados.map(d=>d.v))||1),y=v=>m.t+ih-v/max*ih,t=tip(box);
+  for(let i=0;i<=4;i++){const v=max*i/4;el('line',{x1:m.l,x2:m.l+iw,y1:y(v),y2:y(v),stroke:i?css('--grid'):css('--axis')},svg);const tx=el('text',{x:m.l-8,y:y(v)+4,'text-anchor':'end','font-size':11,fill:css('--text-secondary')},svg);tx.textContent=fmtEixo(v);}
+  const slot=iw/dados.length,bw=Math.max(2,Math.min(22,slot-2)),passo=Math.max(1,Math.ceil(dados.length/7));
+  dados.forEach((d,i)=>{const cx=m.l+slot*i+slot/2,top=y(d.v),h=m.t+ih-top,r=Math.min(4,bw/2,h);
+    if(h>0.5)el('path',{d:`M${cx-bw/2},${m.t+ih}V${top+r}Q${cx-bw/2},${top} ${cx-bw/2+r},${top}H${cx+bw/2-r}Q${cx+bw/2},${top} ${cx+bw/2},${top+r}V${m.t+ih}Z`,fill:css('--series-1')},svg);
+    if(i%passo===0){const tx=el('text',{x:cx,y:H-7,'text-anchor':'middle','font-size':11,fill:css('--text-secondary')},svg);tx.textContent=dtC(d.data);}
+    const hit=el('rect',{x:cx-slot/2,y:m.t,width:slot,height:ih,fill:'transparent'},svg);
+    hit.addEventListener('mousemove',()=>{t.innerHTML=`<div class="h">${dtBR(d.data)}</div><div class="r"><span>${nome}</span><b>${fmtTip(d.v)}</b></div>`;posTip(t,box,cx,top);});
+    hit.addEventListener('mouseleave',()=>t.style.opacity=0);});
+}
+function barrasAging(box,ag,tot){
+  box.innerHTML='';const W=box.clientWidth,bh=18,gap=7,m={l:156,r:150,t:2},H=m.t+ag.length*(bh+gap);
+  const svg=el('svg',{width:W,height:H,role:'img'},box),max=Math.max(...ag.map(a=>a.saldo))||1,iw=W-m.l-m.r,t=tip(box);
+  ag.forEach((a,i)=>{const y=m.t+i*(bh+gap),w=a.saldo?Math.max(2,a.saldo/max*iw):0;
+    const lb=el('text',{x:m.l-10,y:y+bh/2+4,'text-anchor':'end','font-size':12,fill:css('--text-primary')},svg);lb.textContent=`${a.nome} (${a.rating})`;
+    if(w)el('path',{d:`M${m.l},${y}H${m.l+w-3}Q${m.l+w},${y} ${m.l+w},${y+3}V${y+bh-3}Q${m.l+w},${y+bh} ${m.l+w-3},${y+bh}H${m.l}Z`,fill:css('--seq-'+Math.min(8,a.i))},svg);
+    const v=el('text',{x:m.l+w+8,y:y+bh/2+4,'font-size':12,fill:css('--text-secondary')},svg);v.textContent=`${brlC(a.saldo)} · ${pct(tot?a.saldo/tot:0)}`;
+    const hit=el('rect',{x:0,y:y-gap/2,width:W,height:bh+gap,fill:'transparent'},svg);
+    hit.addEventListener('mousemove',ev=>{const r=box.getBoundingClientRect();t.innerHTML=`<div class="h">${a.nome} · risco ${a.rating}</div><div class="r"><span>Saldo</span><b>${brl(a.saldo)}</b></div><div class="r"><span>Contratos</span><b>${int(a.qtd)}</b></div><div class="r"><span>PDD (${pct(a.pPdd)})</span><b>${brl(a.pdd)}</b></div>`;posTip(t,box,ev.clientX-r.left,y);});
+    hit.addEventListener('mouseleave',()=>t.style.opacity=0);});
+}
+init();
+</script>
+</body>
+</html>

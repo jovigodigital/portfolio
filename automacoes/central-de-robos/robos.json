@@ -1,0 +1,94 @@
+[
+  {
+    "id": "datacob_diario",
+    "nome": "DataCob – Atualização diária",
+    "descricao": "Lê os recibos, atualiza os contratos que mudaram e gera dashboard, Excel e e-mail da posição.",
+    "pasta": "../01-integracao-api-datacob",
+    "comando": "sincronizar.py diario",
+    "config": "config.ini",
+    "grupo": "datacob",
+    "ativo": true,
+    "recuperar_perdida": true,
+    "agenda": [
+      {
+        "dias": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "hora": "09:30"
+      }
+    ],
+    "depois_de": [],
+    "saidas": [
+      {
+        "nome": "Painel da carteira",
+        "arquivo": "saida/dashboard_atual.html"
+      }
+    ],
+    "limite_horas": 6
+  },
+  {
+    "id": "datacob_semanal",
+    "nome": "DataCob – Resumo semanal",
+    "descricao": "Varre todos os CPFs da base, reconsulta os contratos em aberto e gera o resumo semanal.",
+    "pasta": "../01-integracao-api-datacob",
+    "comando": "sincronizar.py semanal",
+    "config": "config.ini",
+    "grupo": "datacob",
+    "ativo": true,
+    "recuperar_perdida": true,
+    "agenda": [
+      {
+        "dias": [
+          0
+        ],
+        "hora": "10:00"
+      }
+    ],
+    "depois_de": [],
+    "saidas": [
+      {
+        "nome": "Painel da carteira",
+        "arquivo": "saida/dashboard_atual.html"
+      }
+    ]
+  },
+  {
+    "id": "datacob_reler_recibos",
+    "nome": "DataCob – Reler recibos de um período",
+    "descricao": "Execução manual. Informe em 'argumentos': --de AAAA-MM-DD --ate AAAA-MM-DD",
+    "pasta": "../01-integracao-api-datacob",
+    "comando": "sincronizar.py recibos",
+    "config": "config.ini",
+    "grupo": "datacob",
+    "ativo": true,
+    "recuperar_perdida": false,
+    "agenda": [],
+    "depois_de": [],
+    "pedir_argumentos": true,
+    "saidas": []
+  },
+  {
+    "id": "extratos_consolidacao",
+    "nome": "Extratos – Consolidação (Arbi, BB e C6)",
+    "descricao": "Pega os CSVs do Arbi (Outlook do computador e Downloads), consolida com os extratos do BB e do C6 colocados nas Entradas, cadastra CNPJs novos e gera a planilha consolidada.",
+    "pasta": "../02-consolidador-extratos-bancarios",
+    "comando": "_Rotina/robo_extratos.py",
+    "config": "_Rotina/config.ini",
+    "grupo": "extratos",
+    "ativo": true,
+    "recuperar_perdida": true,
+    "agenda": [],
+    "depois_de": [],
+    "saidas": [
+      {
+        "nome": "Resumo da última execução",
+        "arquivo": "_Rotina/ultima_execucao.html"
+      }
+    ],
+    "limite_horas": 1
+  }
+]

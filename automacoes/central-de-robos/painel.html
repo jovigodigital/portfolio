@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Central de Robôs</title>
+<style>
+:root{color-scheme:light;--page:#f4f6f9;--s1:#fff;--tx:#191919;--tx2:#666;--bd:rgba(11,11,11,.11);--grid:#e7e7e7;
+  --azul:#0f2f57;--acc:#257de0;--ok:#006c10;--okbg:#e8f5ea;--err:#b42318;--errbg:#fdecec;--warn:#8a5a00;--warnbg:#fff4d6;--run:#1757ac;--runbg:#e6f0fd;--hover:rgba(11,11,11,.04)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0b0b0b;--s1:#191919;--tx:#efefef;--tx2:#9c9c9c;--bd:rgba(255,255,255,.12);--grid:#303030;
+  --azul:#0f2f57;--acc:#338ced;--ok:#53c556;--okbg:#14301a;--err:#eb6263;--errbg:#3a1717;--warn:#fbb315;--warnbg:#3a2e0e;--run:#6aabf1;--runbg:#12263f;--hover:rgba(255,255,255,.05)}}
+*{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--page);color:var(--tx);font-size:14px}
+header{background:var(--azul);color:#fff;padding:16px 26px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:20px;font-weight:650} header .sub{font-size:12.5px;opacity:.8;margin-top:2px}
+main{max-width:1260px;margin:0 auto;padding:20px 22px}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--bd);background:var(--s1);color:var(--tx);padding:7px 13px}
+button:hover{background:var(--hover)} button:disabled{opacity:.5;cursor:default}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff} button.pri:hover{filter:brightness(1.07)}
+button.perigo{color:var(--err);border-color:color-mix(in srgb,var(--err) 45%,transparent)}
+button.claro{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.3)}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:14px}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.card h2{font-size:15.5px;margin:0;font-weight:650} .card .desc{font-size:12.5px;color:var(--tx2);line-height:1.45}
+.topo{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:12px;white-space:nowrap}
+.c-ok{background:var(--okbg);color:var(--ok)} .c-err{background:var(--errbg);color:var(--err)} .c-warn{background:var(--warnbg);color:var(--warn)}
+.c-run{background:var(--runbg);color:var(--run)} .c-off{background:var(--hover);color:var(--tx2)}
+.info{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;font-size:12.5px} .info dt{color:var(--tx2)} .info dd{margin:0}
+.ultlinha{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;background:var(--hover);padding:6px 8px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+.saidas a{font-size:12.5px;color:var(--acc);margin-right:12px}
+.pulsa{width:8px;height:8px;border-radius:50%;background:currentColor;animation:p 1.2s infinite} @keyframes p{50%{opacity:.25}}
+/* janela de detalhes */
+.fundo{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;z-index:10} .fundo.aberto{display:block}
+.modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--s1);border:1px solid var(--bd);border-radius:10px;
+  padding:18px 20px;z-index:30;width:min(460px,92vw);max-height:88vh;overflow:auto;display:none;box-shadow:0 10px 30px rgba(0,0,0,.18)} .modal.aberto{display:block}
+.modal h3{margin:0 0 4px;font-size:16px} .modal .sub{color:var(--tx2);font-size:12.5px;margin-bottom:10px}
+.modal .itens .check{margin:6px 0} .modal .acoes{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.modal .rapido{display:flex;gap:8px;margin:6px 0 4px} .modal .rapido button{padding:3px 9px;font-size:12px}
+.primario{background:var(--azul);color:#fff;border-color:var(--azul)}
+.gaveta{position:fixed;top:0;right:0;bottom:0;width:min(920px,100%);background:var(--s1);z-index:11;transform:translateX(100%);transition:transform .18s;display:flex;flex-direction:column;border-left:1px solid var(--bd)}
+.gaveta.aberto{transform:none}
+.gaveta .cab{padding:16px 22px;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;gap:10px;align-items:center}
+.gaveta .cab h3{margin:0;font-size:17px}
+.abas{display:flex;gap:2px;padding:0 18px;border-bottom:1px solid var(--bd)}
+.abas button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--tx2);padding:10px 12px}
+.abas button[aria-selected="true"]{color:var(--tx);border-bottom-color:var(--tx);font-weight:600}
+.conteudo{padding:18px 22px;overflow:auto;flex:1}
+.log{background:#0d1117;color:#d6dde6;font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.45;padding:12px 14px;border-radius:8px;height:340px;overflow:auto;white-space:pre-wrap}
+table{width:100%;border-collapse:collapse;font-size:12.5px} th,td{padding:7px 8px;border-bottom:1px solid var(--grid);text-align:left}
+th{font-size:11.5px;color:var(--tx2);font-weight:600} tbody tr:hover{background:var(--hover)}
+label{display:block;font-size:12px;color:var(--tx2);margin:12px 0 4px} .ajuda{font-size:11.5px;color:var(--tx2);margin-top:3px;line-height:1.4}
+input[type=text],input[type=password],input[type=number],input[type=time],select,textarea{font:inherit;width:100%;padding:7px 10px;border:1px solid var(--bd);border-radius:7px;background:var(--s1);color:var(--tx)}
+textarea{min-height:60px}
+fieldset{border:1px solid var(--bd);border-radius:10px;padding:6px 14px 14px;margin:0 0 14px} legend{font-weight:650;font-size:13px;padding:0 6px}
+.linha-agenda{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--grid)}
+.dias label{display:inline-flex;align-items:center;gap:4px;margin:0 8px 0 0;color:var(--tx);font-size:13px}
+.dias input{margin:0} .linha-agenda input[type=time]{width:110px}
+.check{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:13px;color:var(--tx)} .check input{width:auto}
+.rodape{padding:12px 22px;border-top:1px solid var(--bd);display:flex;gap:10px;justify-content:flex-end;align-items:center}
+.aviso{font-size:12.5px;margin-right:auto} .aviso.ok{color:var(--ok)} .aviso.err{color:var(--err)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--tx);color:var(--s1);padding:10px 16px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;z-index:20;pointer-events:none}
+.vazio{color:var(--tx2);padding:20px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Central de Robôs</h1><div class="sub" id="sub">conectando…</div></div>
+  <div style="display:flex;gap:8px"><button class="claro" onclick="abrirRobo(null,'cadastro')">+ Novo robô</button><button class="claro" onclick="desligar()">Desligar a Central</button></div>
+</header>
+<main>
+  <div class="grade" id="grade"><div class="vazio">Carregando…</div></div>
+  <div class="card" style="margin-top:16px"><h2>Últimas execuções</h2><div style="overflow:auto"><table id="hist"></table></div></div>
+</main>
+
+<div class="fundo" id="fundo" onclick="fechar()"></div>
+<div class="fundo" id="fundoOp" style="z-index:25" onclick="fecharOp()"></div>
+<div class="modal" id="modalOp" role="dialog" aria-modal="true">
+  <h3 id="opTitulo"></h3><div class="sub" id="opSub"></div>
+  <div class="rapido"><button onclick="marcarOp(true)">Marcar todos</button><button onclick="marcarOp(false)">Desmarcar todos</button></div>
+  <div class="itens" id="opItens"></div>
+  <label class="check" style="margin-top:12px;border-top:1px solid var(--bd);padding-top:10px"><input type="checkbox" id="opPadrao"> Salvar esta seleção como padrão dos agendamentos</label>
+  <div class="acoes"><button onclick="fecharOp()">Cancelar</button><button class="primario" onclick="confirmarOp()">Executar</button></div>
+</div>
+<aside class="gaveta" id="gaveta" aria-hidden="true">
+  <div class="cab"><h3 id="gTitulo"></h3><button onclick="fechar()">Fechar</button></div>
+  <nav class="abas" id="abas">
+    <button data-aba="exec">Execução e log</button><button data-aba="agenda">Agendamento</button>
+    <button data-aba="config">Configurações</button><button data-aba="cadastro">Cadastro</button>
+  </nav>
+  <div class="conteudo" id="conteudo"></div>
+  <div class="rodape" id="rodape"></div>
+</aside>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let E=null, atual=null, aba='exec', timerLog=null;
+const DIAS=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+const fmt=s=>{if(!s)return'—';const d=new Date(s);return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});};
+const dur=(a,b)=>{if(!a)return'';const s=Math.max(0,((b?new Date(b):new Date())-new Date(a))/1000);return s<60?`${Math.round(s)} s`:s<3600?`${Math.floor(s/60)} min ${Math.round(s%60)} s`:`${Math.floor(s/3600)} h ${Math.round(s%3600/60)} min`;};
+function toast(m){const t=$('#toast');t.textContent=m;t.style.opacity=1;clearTimeout(t._h);t._h=setTimeout(()=>t.style.opacity=0,3500);}
+async function api(url,corpo){const o=corpo===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-Central':'1'},body:JSON.stringify(corpo)};
+  const r=await fetch(url,o);return r.json();}
+const STATUS={ok:['c-ok','Concluído'],falhou:['c-err','Falhou'],interrompida:['c-warn','Interrompido'],rodando:['c-run','Rodando']};
+function chip(r){
+  if(r.rodando)return`<span class="chip c-run"><span class="pulsa"></span>Rodando há ${dur(r.rodando_desde)}</span>`;
+  if(r.na_fila)return`<span class="chip c-warn">Na fila</span>`;
+  if(!r.ativo)return`<span class="chip c-off">Desativado</span>`;
+  if(!r.ultima)return`<span class="chip c-off">Nunca executado</span>`;
+  const [c,t]=STATUS[r.ultima.status]||['c-off',r.ultima.status];return`<span class="chip ${c}">${t}</span>`;}
+function agendaTxt(r){if(!r.agenda||!r.agenda.length)return r.depois_de&&r.depois_de.length?'Depois de outro robô':'Só manual';
+  return r.agenda.map(a=>{const d=[...a.dias].sort();const seq=d.length>2&&d.every((x,i)=>!i||x===d[i-1]+1);return`${seq?DIAS[d[0]]+'–'+DIAS[d[d.length-1]]:d.map(x=>DIAS[x]).join(', ')} ${a.hora}`;}).join(' · ');}
+
+async function atualizar(){
+  try{E=await api('/api/estado');}catch(e){$('#sub').textContent='Central desligada ou sem conexão';return;}
+  $('#sub').textContent=`Atualizado ${new Date(E.agora).toLocaleTimeString('pt-BR')} · ${E.robos.filter(r=>r.rodando).length} rodando · painel só neste computador`;
+  $('#grade').innerHTML=E.robos.map(r=>`<div class="card">
+    <div class="topo"><div><h2>${esc(r.nome)}</h2><div class="desc">${esc(r.descricao||'')}</div></div>${chip(r)}</div>
+    ${r.pasta_existe?'':`<div class="chip c-err">Pasta não encontrada: ${esc(r.pasta_absoluta)}</div>`}
+    <dl class="info"><dt>Agendamento</dt><dd>${esc(agendaTxt(r))}${r.ativo?'':' (desativado)'}</dd>${r.opcoes?`<dt>${esc(r.opcoes.rotulo||'Filtro')}</dt><dd>${(()=>{const t=r.opcoes.itens.length,p=(r.opcoes.padrao&&r.opcoes.padrao.length)?r.opcoes.padrao.length:t;return p===t?'todos (padrão)':`${p} de ${t} (padrão)`;})()}</dd>`:''}
+      <dt>Próxima</dt><dd>${r.proxima?fmt(r.proxima):'—'}</dd>
+      <dt>Última</dt><dd>${r.ultima?`${fmt(r.ultima.inicio)} · ${(STATUS[r.ultima.status]||['',r.ultima.status])[1]}${r.ultima.fim?' · '+dur(r.ultima.inicio,r.ultima.fim):''}`:'—'}</dd></dl>
+    ${r.rodando&&r.ultima_linha.length?`<div class="ultlinha" title="${esc(r.ultima_linha[0])}">${esc(r.ultima_linha[0])}</div>`:''}
+    ${(r.saidas||[]).length?`<div class="saidas">${r.saidas.map(s=>`<a href="/arquivo/${encodeURIComponent(r.id)}/${s.arquivo.split('/').map(encodeURIComponent).join('/')}" target="_blank">↗ ${esc(s.nome)}</a>`).join('')}</div>`:''}
+    <div class="acoes">${r.rodando?`<button class="perigo" onclick="parar('${r.id}')">■ Parar</button>`:`<button class="pri" onclick="executar('${r.id}')">▶ Executar agora</button>`}
+      <button onclick="abrirRobo('${r.id}','exec')">Log</button><button onclick="abrirRobo('${r.id}','agenda')">Agendamento</button>
+      ${r.tem_config?`<button onclick="abrirRobo('${r.id}','config')">Configurações</button>`:''}</div></div>`).join('')||'<div class="vazio">Nenhum robô cadastrado.</div>';
+  if(atual&&aba==='exec')carregarHistoricoRobo();
+}
+async function historicoGeral(){const h=await api('/api/historico');const nome=id=>(E&&E.robos.find(r=>r.id===id)||{}).nome||id;
+  $('#hist').innerHTML=`<thead><tr><th>Robô</th><th>Início</th><th>Duração</th><th>Status</th><th>Origem</th><th></th></tr></thead><tbody>${h.slice(0,15).map(x=>`<tr><td>${esc(nome(x.robo))}</td><td>${fmt(x.inicio)}</td><td>${dur(x.inicio,x.fim)}</td><td>${(STATUS[x.status]||['',x.status])[1]}</td><td>${esc(x.origem||'')}</td><td><a href="#" onclick="abrirRobo('${x.robo}','exec',${x.id});return false">ver log</a></td></tr>`).join('')}</tbody>`;}
+
+async function executar(id){const r=E.robos.find(x=>x.id===id);let args='';
+  if(r.opcoes){abrirOp(r);return;}
+  if(r.pedir_argumentos){args=prompt(`Argumentos para "${r.nome}":\n${r.descricao||''}`,'');if(args===null)return;}
+  const x=await api('/api/executar/'+id,{argumentos:args});toast(x.mensagem);atualizar();}
+/* caixas de seleção antes de executar (ex.: tipos de baixa do fechamento e do report semanal) */
+let opRobo=null;
+function abrirOp(r){opRobo=r;const o=r.opcoes,pad=o.padrao&&o.padrao.length?o.padrao:o.itens.map(i=>i[0]);
+  $('#opTitulo').textContent=`Executar: ${r.nome}`;$('#opSub').textContent=o.titulo||'Escolha as opções';
+  $('#opItens').innerHTML=o.itens.map(([k,n])=>`<label class="check"><input type="checkbox" value="${esc(k)}" ${pad.includes(k)?'checked':''}> ${esc(n)}</label>`).join('');
+  $('#opPadrao').checked=false;$('#fundoOp').classList.add('aberto');$('#modalOp').classList.add('aberto');}
+function fecharOp(){$('#fundoOp').classList.remove('aberto');$('#modalOp').classList.remove('aberto');opRobo=null;}
+function marcarOp(v){document.querySelectorAll('#opItens input').forEach(i=>i.checked=v);}
+async function confirmarOp(){const sel=[...document.querySelectorAll('#opItens input:checked')].map(i=>i.value);
+  if(!sel.length){toast('Marque ao menos uma opção.');return;}
+  const r=opRobo;let args='';
+  if(r.pedir_argumentos){args=prompt(`Argumentos para "${r.nome}":\n${r.descricao||''}`,'');if(args===null)return;}
+  const x=await api('/api/executar/'+r.id,{argumentos:args,selecionados:sel,salvar_padrao:$('#opPadrao').checked});
+  fecharOp();toast(x.mensagem);atualizar();}
+async function parar(id){if(!confirm('Parar o robô? O que já foi feito fica salvo.'))return;const x=await api('/api/parar/'+id,{});toast(x.mensagem);atualizar();}
+async function desligar(){if(!confirm('Desligar a Central? Os agendamentos param até ela ser aberta de novo.'))return;await api('/api/desligar',{});$('#sub').textContent='Central desligada.';}
+
+/* ---------- gaveta ---------- */
+let execSel=null;
+function abrirRobo(id,a,ex){atual=id?E.robos.find(r=>r.id===id):{id:'',nome:'',descricao:'',pasta:'',comando:'',config:'',grupo:'',ativo:true,recuperar_perdida:true,agenda:[],depois_de:[],saidas:[]};
+  execSel=ex||null;$('#gTitulo').textContent=id?atual.nome:'Novo robô';
+  document.querySelectorAll('#abas button').forEach(b=>{b.hidden=!id&&b.dataset.aba!=='cadastro';b.onclick=()=>irAba(b.dataset.aba);});
+  $('#fundo').classList.add('aberto');$('#gaveta').classList.add('aberto');irAba(a);}
+function fechar(){$('#fundo').classList.remove('aberto');$('#gaveta').classList.remove('aberto');clearInterval(timerLog);atual=null;}
+function irAba(a){aba=a;clearInterval(timerLog);document.querySelectorAll('#abas button').forEach(b=>b.setAttribute('aria-selected',b.dataset.aba===a));
+  ({exec:abaExec,agenda:abaAgenda,config:abaConfig,cadastro:abaCadastro})[a]();}
+function rodape(html){$('#rodape').innerHTML=html;}
+
+async function abaExec(){
+  $('#conteudo').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b id="logTit">Log</b><span class="ajuda" id="logInfo"></span></div><div class="log" id="logBox">carregando…</div>
+    <h4 style="margin:18px 0 6px">Histórico</h4><table id="histRobo"></table>`;
+  rodape(`<span class="aviso" id="avisoExec"></span>${atual.rodando?`<button class="perigo" onclick="parar('${atual.id}')">■ Parar</button>`:`<button class="pri" onclick="executar('${atual.id}')">▶ Executar agora</button>`}`);
+  await carregarLog();await carregarHistoricoRobo();timerLog=setInterval(carregarLog,2500);}
+async function carregarLog(){const box=$('#logBox');if(!box)return;const fim=box.scrollTop+box.clientHeight>=box.scrollHeight-30;
+  const x=await api('/api/log/'+atual.id+(execSel?'?exec='+execSel:''));box.textContent=(x.linhas||[]).join('\n')||'(sem log ainda)';if(fim)box.scrollTop=box.scrollHeight;
+  $('#logTit').textContent=execSel?`Log da execução nº ${execSel}`:'Log da última execução';}
+async function carregarHistoricoRobo(){const t=$('#histRobo');if(!t)return;const h=await api('/api/historico?robo='+encodeURIComponent(atual.id));
+  t.innerHTML=`<thead><tr><th>Nº</th><th>Início</th><th>Duração</th><th>Status</th><th>Origem</th><th>Argumentos</th><th></th></tr></thead><tbody>${h.map(x=>`<tr><td>${x.id}</td><td>${fmt(x.inicio)}</td><td>${dur(x.inicio,x.fim)}</td><td>${(STATUS[x.status]||['',x.status])[1]}</td><td>${esc(x.origem||'')}</td><td>${esc(x.argumentos||'')}</td><td><a href="#" onclick="execSel=${x.id};carregarLog();return false">ver log</a></td></tr>`).join('')||'<tr><td colspan=7 class="vazio">Sem execuções</td></tr>'}</tbody>`;}
+
+function abaAgenda(){
+  const r=atual,outros=E.robos.filter(x=>x.id!==r.id);
+  $('#conteudo').innerHTML=`<fieldset><legend>Horários</legend><div id="linhas"></div><button style="margin-top:10px" onclick="addLinha()">+ Adicionar horário</button>
+     <div class="ajuda" style="margin-top:8px">O robô roda em cada dia marcado, no horário informado. Use mais de uma linha para horários diferentes.</div></fieldset>
+    <fieldset><legend>Regras</legend>
+      <label class="check"><input type="checkbox" id="aAtivo" ${r.ativo?'checked':''}> Robô ativo (desmarque para pausar os agendamentos)</label>
+      <label class="check"><input type="checkbox" id="aRec" ${r.recuperar_perdida?'checked':''}> Se o computador estava desligado no horário, rodar assim que a Central abrir (no mesmo dia)</label>
+      <label>Rodar também logo depois que estes robôs terminarem com sucesso</label>
+      <div class="dias">${outros.map(o=>`<label><input type="checkbox" class="dep" value="${o.id}" ${(r.depois_de||[]).includes(o.id)?'checked':''}> ${esc(o.nome)}</label>`).join('')||'<span class="ajuda">Nenhum outro robô cadastrado.</span>'}</div>
+      <label>Grupo (robôs do mesmo grupo nunca rodam ao mesmo tempo; o segundo espera na fila)</label><input type="text" id="aGrupo" value="${esc(r.grupo||'')}">
+      <label>Tempo máximo de execução (horas) — passou disso, o robô é interrompido</label><input type="number" id="aLimite" min="0.5" step="0.5" value="${r.limite_horas||6}">
+    </fieldset>`;
+  const box=$('#linhas');(r.agenda.length?r.agenda:[]).forEach(a=>addLinha(a));if(!r.agenda.length)box.innerHTML='<div class="ajuda" id="semAgenda">Sem horários: o robô só roda manualmente (ou depois de outro robô).</div>';
+  rodape(`<span class="aviso" id="avisoAg"></span><button class="pri" onclick="salvarAgenda()">Salvar agendamento</button>`);}
+function addLinha(a){a=a||{dias:[0,1,2,3,4],hora:'08:00'};const s=$('#semAgenda');if(s)s.remove();const d=document.createElement('div');d.className='linha-agenda';
+  d.innerHTML=`<span class="dias">${DIAS.map((n,i)=>`<label><input type="checkbox" value="${i}" ${a.dias.includes(i)?'checked':''}>${n}</label>`).join('')}</span><input type="time" value="${a.hora}"><button class="perigo" onclick="this.parentNode.remove()">Remover</button>`;$('#linhas').appendChild(d);}
+async function salvarAgenda(){
+  const agenda=[...document.querySelectorAll('.linha-agenda')].map(l=>({dias:[...l.querySelectorAll('.dias input:checked')].map(i=>+i.value),hora:l.querySelector('input[type=time]').value}));
+  const x=await api('/api/robo',{id:atual.id,nome:atual.nome,comando:atual.comando,agenda,ativo:$('#aAtivo').checked,recuperar_perdida:$('#aRec').checked,
+    depois_de:[...document.querySelectorAll('.dep:checked')].map(i=>i.value),grupo:$('#aGrupo').value.trim(),limite_horas:parseFloat($('#aLimite').value)||6});
+  const av=$('#avisoAg');av.className='aviso '+(x.ok?'ok':'err');av.textContent=x.mensagem;if(x.ok){await atualizar();atual=E.robos.find(r=>r.id===atual.id);}}
+
+async function abaConfig(){
+  if(!atual.tem_config){$('#conteudo').innerHTML='<div class="vazio">Este robô não tem arquivo de configuração cadastrado (aba Cadastro).</div>';rodape('');return;}
+  const x=await api('/api/config/'+atual.id);if(x.erro){$('#conteudo').innerHTML=`<div class="vazio">${esc(x.erro)}</div>`;return;}
+  $('#conteudo').innerHTML=`<div class="ajuda" style="margin-bottom:10px">Arquivo: ${esc(x.arquivo)} · as alterações valem a partir da próxima execução. Senhas: deixe em branco para manter a atual.</div>`+
+    x.secoes.map(s=>`<fieldset><legend>${esc(s.secao)}</legend>${s.itens.map(i=>`<label>${esc(i.chave)}</label>
+      <input type="${i.segredo?'password':'text'}" data-sec="${esc(s.secao)}" data-k="${esc(i.chave)}" value="${esc(i.valor)}" placeholder="${i.segredo&&i.definido?'••••• (definida — deixe em branco para manter)':''}">
+      ${i.ajuda?`<div class="ajuda">${esc(i.ajuda)}</div>`:''}`).join('')}</fieldset>`).join('');
+  rodape(`<span class="aviso" id="avisoCfg"></span><button class="pri" onclick="salvarConfig()">Salvar configurações</button>`);}
+async function salvarConfig(){const valores={};document.querySelectorAll('#conteudo input[data-k]').forEach(i=>{(valores[i.dataset.sec]=valores[i.dataset.sec]||{})[i.dataset.k]=i.value;});
+  const x=await api('/api/config/'+atual.id,{valores});const av=$('#avisoCfg');av.className='aviso '+(x.ok?'ok':'err');av.textContent=x.mensagem;}
+
+function abaCadastro(){const r=atual;
+  $('#conteudo').innerHTML=`<fieldset><legend>Robô</legend>
+    <label>Nome</label><input type="text" id="cNome" value="${esc(r.nome)}">
+    <label>Descrição</label><textarea id="cDesc">${esc(r.descricao||'')}</textarea>
+    <label>Pasta do robô</label><input type="text" id="cPasta" value="${esc(r.pasta||'')}"><div class="ajuda">Caminho completo (ex.: C:\\Users\\voce\\portfolio\\automacoes\\01-integracao-api-datacob) ou relativo à pasta da Central (ex.: ../01-integracao-api-datacob).</div>
+    <label>Comando</label><input type="text" id="cCmd" value="${esc(r.comando||'')}"><div class="ajuda">Script e argumentos, ex.: <code>sincronizar.py diario</code> (Python) ou <code>meu_robo.bat</code>.</div>
+    <label>Arquivo de configuração (opcional)</label><input type="text" id="cCfg" value="${esc(r.config||'')}"><div class="ajuda">Ex.: config.ini — fica editável na aba Configurações.</div>
+    <label class="check"><input type="checkbox" id="cArgs" ${r.pedir_argumentos?'checked':''}> Pedir argumentos ao executar manualmente</label>
+    <label>Arquivos gerados (um por linha: Nome | caminho dentro da pasta do robô)</label><textarea id="cSaidas">${esc((r.saidas||[]).map(s=>s.nome+' | '+s.arquivo).join('\n'))}</textarea>
+  </fieldset>`;
+  rodape(`<span class="aviso" id="avisoCad"></span>${r.id?`<button class="perigo" onclick="excluir()">Excluir robô</button>`:''}<button class="pri" onclick="salvarCadastro()">Salvar</button>`);}
+async function salvarCadastro(){
+  const saidas=$('#cSaidas').value.split('\n').map(l=>l.split('|')).filter(p=>p.length===2&&p[1].trim()).map(p=>({nome:p[0].trim(),arquivo:p[1].trim().replace(/\\/g,'/')}));
+  const x=await api('/api/robo',{id:atual.id||undefined,nome:$('#cNome').value,descricao:$('#cDesc').value,pasta:$('#cPasta').value.trim(),comando:$('#cCmd').value.trim(),
+    config:$('#cCfg').value.trim(),pedir_argumentos:$('#cArgs').checked,saidas});
+  const av=$('#avisoCad');av.className='aviso '+(x.ok?'ok':'err');av.textContent=x.mensagem;
+  if(x.ok){await atualizar();abrirRobo(x.id,'cadastro');$('#avisoCad').className='aviso ok';$('#avisoCad').textContent='Robô salvo.';}}
+async function excluir(){if(!confirm(`Excluir o robô "${atual.nome}" da Central? (os arquivos do robô não são apagados)`))return;const x=await api('/api/excluir/'+atual.id,{});toast(x.mensagem);fechar();atualizar();}
+
+atualizar().then(historicoGeral);setInterval(()=>{atualizar();historicoGeral();},3000);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')fechar();});
+</script>
+</body>
+</html>

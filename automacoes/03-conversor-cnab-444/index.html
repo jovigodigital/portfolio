@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Conversor CNAB 444 → Excel</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b2330;--mut:#667085;--bd:#dfe3ea;--ac:#1f3864;--act:#fff;--ok:#157f3b;--er:#b42318;--hv:#eef2f9;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161d;--card:#1b212b;--tx:#e8ecf2;--mut:#9aa4b2;--bd:#2d3644;--ac:#7fa6ff;--act:#0d1320;--ok:#4cc27a;--er:#ff7b72;--hv:#222b3a}}
+:root[data-theme="dark"]{--bg:#12161d;--card:#1b212b;--tx:#e8ecf2;--mut:#9aa4b2;--bd:#2d3644;--ac:#7fa6ff;--act:#0d1320;--ok:#4cc27a;--er:#ff7b72;--hv:#222b3a}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:20px;margin:0 0 2px}p.s{color:var(--mut);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px;margin-bottom:14px}
+#drop{border:2px dashed var(--bd);border-radius:10px;padding:28px 12px;text-align:center;cursor:pointer;color:var(--mut)}
+#drop.on,#drop:hover{background:var(--hv);border-color:var(--ac)}
+#drop b{color:var(--tx)}
+.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.k div{border:1px solid var(--bd);border-radius:8px;padding:10px}.k small{color:var(--mut);display:block}.k strong{font-size:17px}
+button{background:var(--ac);color:var(--act);border:0;border-radius:8px;padding:10px 18px;font:600 14px inherit;cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}
+ul{margin:8px 0 0;padding-left:18px}li.ok{color:var(--ok)}li.er{color:var(--er)}
+.w{overflow-x:auto;max-height:420px;border:1px solid var(--bd);border-radius:8px}
+table{border-collapse:collapse;font-size:12px;white-space:nowrap}
+th{position:sticky;top:0;background:var(--ac);color:var(--act);padding:6px 8px;text-align:left}
+td{padding:4px 8px;border-bottom:1px solid var(--bd)}
+.r{display:flex;gap:12px;align-items:center;flex-wrap:wrap}#msg{color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+<h1>Conversor CNAB 444 → Excel</h1>
+<p class="s">Layout CNAB 444 de cessão (padrão Fromtis/FIDD) · Remessa de cobrança · Processamento 100% no seu navegador, nenhum dado sai do computador</p>
+
+<div class="card">
+  <div id="drop"><b>Clique ou arraste o arquivo .txt / .rem</b><br>Registros de 444 posições (header, detalhe tipo 1, trailer)</div>
+  <input id="f" type="file" accept=".txt,.rem,.REM,.TXT" hidden>
+</div>
+
+<div id="res" hidden>
+  <div class="card"><div class="k" id="kpi"></div><ul id="chk"></ul></div>
+  <div class="card r">
+    <button id="dl">Baixar Excel (.xlsx)</button><span id="msg"></span>
+  </div>
+  <div class="card"><b>Pré-visualização do Detalhe</b> <span style="color:var(--mut)">(primeiras 50 linhas)</span>
+    <div class="w" style="margin-top:8px"><table id="tb"></table></div></div>
+</div>
+</main>
+<script>
+const R=s=>s,TX=s=>s.trim(),NUM=s=>parseInt(s,10);
+const DT=s=>{s=s.trim();if(!s||/^0+$/.test(s))return null;return Date.UTC(2000+ +s.slice(4,6),+s.slice(2,4)-1,+s.slice(0,2))/864e5+25569};
+const MN=s=>parseInt(s,10)/100,RT=s=>parseInt(s,10)/1e7;
+// [nº, nome, ini, fim, formato, conversor, tipo]
+const DET=[
+[1,'Identificação do Registro',1,1,'9(1)',R,'t'],[2,'Data de Carência',2,7,'DDMMAA',DT,'d'],[3,'Tipo de Juros',8,8,'9(1)',R,'t'],
+[5,'Taxa de Juros',11,20,'9(10) 7 dec.',RT,'r'],[6,'Coobrigação',21,22,'9(2)',R,'t'],[7,'Característica Especial',23,24,'9(2)',R,'t'],
+[8,'Modalidade da Operação',25,28,'9(4)',R,'t'],[9,'Natureza da Operação',29,30,'9(2)',R,'t'],[10,'Origem do Recurso',31,34,'9(4)',R,'t'],
+[11,'Classe de Risco da Operação',35,36,'X(2)',TX,'t'],[12,'Zeros',37,37,'9(1)',R,'t'],[13,'Nº de Controle do Participante',38,62,'X(25)',TX,'t'],
+[14,'Número do Banco (cheque)',63,65,'9(3)',R,'t'],[18,'Valor Pago',83,92,'9(10) 2 dec.',MN,'m'],[21,'Data da Liquidação',95,100,'DDMMAA',DT,'d'],
+[22,'Identificação da Operação do Banco',101,104,'X(4)',TX,'t'],[26,'Identificação da Ocorrência',109,110,'9(2)',R,'t'],[27,'Nº do Documento',111,120,'X(10)',TX,'t'],
+[28,'Data de Vencimento do Título',121,126,'DDMMAA',DT,'d'],[29,'Valor do Título (Face)',127,139,'9(13) 2 dec.',MN,'m'],
+[30,'Banco Encarregado da Cobrança',140,142,'9(3)',R,'t'],[31,'Agência Depositária',143,147,'9(5)',R,'t'],[32,'Espécie de Título',148,149,'9(2)',R,'t'],
+[34,'Data de Emissão do Título',151,156,'DDMMAA',DT,'d'],[35,'1ª Instrução',157,158,'9(2)',R,'t'],[36,'2ª Instrução',159,159,'9(1)',R,'t'],
+[37,'Tipo de Pessoa do Cedente',160,161,'X(2)',R,'t'],[38,'Juros/Mora',162,173,'X(12)',TX,'t'],[39,'Nº do Termo de Cessão',174,192,'X(19)',TX,'t'],
+[40,'Valor Presente da Parcela (Aquisição)',193,205,'9(13) 2 dec.',MN,'m'],[41,'Valor do Abatimento',206,218,'9(13) 2 dec.',MN,'m'],
+[42,'Tipo de Inscrição do Sacado',219,220,'9(2)',R,'t'],[43,'Nº Inscrição do Sacado (CPF/CNPJ)',221,234,'9(14)',R,'t'],[44,'Nome do Sacado',235,274,'X(40)',TX,'t'],
+[45,'Endereço Completo',275,314,'X(40)',TX,'t'],[46,'Nº da Nota Fiscal da Duplicata',315,323,'X(9)',TX,'t'],[47,'Série da Nota Fiscal da Duplicata',324,326,'X(3)',TX,'t'],
+[48,'CEP',327,334,'9(8)',R,'t'],[49,'Cedente - Nome',335,380,'X(46)',TX,'t'],['49 (cont.)','Cedente - CNPJ',381,394,'9(14)',R,'t'],
+[50,'Chave da Nota',395,438,'X(44)',TX,'t'],[51,'Nº Sequencial do Registro',439,444,'9(6)',NUM,'n']];
+const HDR=[[1,'Identificação do Registro',1,1,R,'t'],[2,'Identificação do Arquivo Remessa',2,2,R,'t'],[3,'Literal Remessa',3,9,TX,'t'],[4,'Código de Serviço',10,11,R,'t'],
+[5,'Literal Serviço',12,26,TX,'t'],[6,'Código do Originador (Consultoria)',27,46,R,'t'],[7,'Nome do Originador (Consultoria)',47,76,TX,'t'],[8,'Número do Banco',77,79,R,'t'],
+[9,'Nome do Banco',80,94,TX,'t'],[10,'Data da Gravação do Arquivo',95,100,DT,'d'],[12,'Identificação do Sistema',109,110,TX,'t'],[13,'Nº Sequencial do Arquivo',111,117,R,'t'],
+[14,'Número do Banco do Cedente',118,120,R,'t'],[15,'Agência do Cedente',121,125,R,'t'],[16,'Dígito Verificador da Agência',126,126,R,'t'],[17,'Conta Corrente do Cedente',127,138,R,'t'],
+[18,'Dígito Verificador da Conta',139,139,R,'t'],[20,'Nº Sequencial do Registro',439,444,NUM,'n']];
+const FMT={d:'dd/mm/yyyy',m:'#,##0.00;(#,##0.00);-',r:'0.0000000',n:'0'};
+const $=i=>document.getElementById(i),brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const col=n=>{let s='';n++;while(n){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=(n-m-1)/26}return s};
+let OUT=null;
+
+function sheet(cols,rows,types){
+  const ws=XLSX.utils.aoa_to_sheet([cols,...rows]);
+  rows.forEach((r,i)=>types.forEach((t,j)=>{const c=ws[XLSX.utils.encode_cell({r:i+1,c:j})];if(c&&FMT[t])c.z=FMT[t]}));
+  ws['!cols']=cols.map((c,j)=>({wch:Math.min(48,Math.max(c.length*.9,8,...rows.slice(0,300).map(r=>String(r[j]??'').length))+3)}));
+  return ws}
+
+function parse(text,name){
+  const L=text.split(/\r?\n/).filter(l=>l.length);
+  const H=L[0],T=L[L.length-1],D=L.filter(l=>l[0]==='1');
+  const rows=D.map(l=>DET.map(f=>f[5](l.slice(f[2]-1,f[3]))));
+  const ci=n=>col(DET.findIndex(f=>f[1]===n));
+  const face=DET.findIndex(f=>f[1]==='Valor do Título (Face)'),pv=DET.findIndex(f=>f[1]==='Valor Presente da Parcela (Aquisição)');
+  const sF=rows.reduce((a,r)=>a+r[face],0),sP=rows.reduce((a,r)=>a+r[pv],0);
+  const tseq=parseInt(T.slice(438,444),10);
+  const bad=L.filter(l=>l.length!==444).length;
+  let seqOk=true;L.forEach((l,i)=>{if(parseInt(l.slice(438,444),10)!==i+1)seqOk=false});
+  const checks=[
+    [bad===0,bad===0?`Todos os ${L.length} registros têm 444 posições`:`${bad} registro(s) com tamanho diferente de 444`],
+    [H[0]==='0'&&H.slice(2,9)==='REMESSA',H[0]==='0'&&H.slice(2,9)==='REMESSA'?'Header válido (REMESSA / COBRANCA)':'Header inválido ou ausente'],
+    [T[0]==='9','Trailer '+(T[0]==='9'?'encontrado':'ausente')],
+    [D.length+2===tseq,`Trailer (nº ${tseq}) ${D.length+2===tseq?'confere com':'diverge de'} títulos + header + trailer (${D.length+2})`],
+    [seqOk,seqOk?'Sequencial dos registros contínuo (1 a '+L.length+')':'Sequencial dos registros com saltos']];
+  // planilha
+  const wb=XLSX.utils.book_new(),last=D.length+1;
+  const seqC=ci('Nº Sequencial do Registro'),fC=ci('Valor do Título (Face)'),pC=ci('Valor Presente da Parcela (Aquisição)');
+  const wr=XLSX.utils.aoa_to_sheet([['Resumo da remessa'],
+   ['Arquivo origem',name],['Layout aplicado','CNAB 444 de cessão (posições conforme padrão Fromtis/FIDD)'],
+   ['Nº de títulos (registros tipo 1)'],['Soma Valor do Título (Face)'],['Soma Valor Presente (Aquisição)'],['Deságio total (Face − Presente)'],
+   ['Nº sequencial do trailer'],['Conferência trailer (títulos + header + trailer)']]);
+  const set=(a,o)=>{wr[a]=o};
+  set('B4',{t:'n',f:`COUNTA(Detalhe!${seqC}2:${seqC}${last})`,v:D.length,z:'#,##0'});
+  set('B5',{t:'n',f:`SUM(Detalhe!${fC}2:${fC}${last})`,v:sF,z:'#,##0.00'});
+  set('B6',{t:'n',f:`SUM(Detalhe!${pC}2:${pC}${last})`,v:sP,z:'#,##0.00'});
+  set('B7',{t:'n',f:'B5-B6',v:sF-sP,z:'#,##0.00'});
+  set('B8',{t:'n',f:'Trailer!B2',v:tseq,z:'0'});
+  set('B9',{t:'s',f:'IF(B4+2=B8,"OK","DIVERGENTE")',v:D.length+2===tseq?'OK':'DIVERGENTE'});
+  wr['!ref']='A1:B9';wr['!cols']=[{wch:48},{wch:70}];
+  XLSX.utils.book_append_sheet(wb,wr,'Resumo');
+  const wd=sheet(DET.map(f=>f[1]),rows,DET.map(f=>f[6]));wd['!autofilter']={ref:wd['!ref']};
+  XLSX.utils.book_append_sheet(wb,wd,'Detalhe');
+  XLSX.utils.book_append_sheet(wb,sheet(HDR.map(f=>f[1]),[HDR.map(f=>f[4](H.slice(f[2]-1,f[3])))],HDR.map(f=>f[5])),'Header');
+  XLSX.utils.book_append_sheet(wb,sheet(['Identificação do Registro','Nº Sequencial do Último Registro'],[[T[0],tseq]],['t','n']),'Trailer');
+  const lay=[...DET.map(f=>['Detalhe',f[0],f[1],f[2],f[3],f[3]-f[2]+1,f[4]]),...HDR.map(f=>['Header',f[0],f[1],f[2],f[3],f[3]-f[2]+1,'']),
+    ['Trailer',1,'Identificação do Registro',1,1,1,'9(1)'],['Trailer',3,'Nº Sequencial do Último Registro',439,444,6,'9(6)']];
+  const wl=sheet(['Registro','Nº campo','Nome do campo','Início','Fim','Tam.','Formato'],lay,Array(7).fill('t'));
+  XLSX.utils.sheet_add_aoa(wl,[['Campos "Branco" do layout (sem conteúdo) não foram incluídos na aba Detalhe. Valores monetários divididos por 100; Taxa de Juros por 10.000.000; datas DDMMAA convertidas para data (000000 = vazio).']],{origin:{r:lay.length+2,c:0}});
+  XLSX.utils.book_append_sheet(wb,wl,'Layout');
+  OUT={wb,fn:name.replace(/\.[^.]+$/,'')+'.xlsx'};
+  // tela
+  $('kpi').innerHTML=[['Títulos',D.length.toLocaleString('pt-BR')],['Valor de face',brl(sF)],['Valor presente',brl(sP)],['Deságio',brl(sF-sP)]]
+    .map(([a,b])=>`<div><small>${a}</small><strong>${b}</strong></div>`).join('');
+  $('chk').innerHTML=checks.map(([ok,t])=>`<li class="${ok?'ok':'er'}">${ok?'✔':'✖'} ${t}</li>`).join('');
+  const tb=$('tb');tb.textContent='';
+  const hr=tb.insertRow();DET.forEach(f=>{const th=document.createElement('th');th.textContent=f[1];hr.appendChild(th)});
+  rows.slice(0,50).forEach(r=>{const tr=tb.insertRow();r.forEach((v,j)=>{const t=DET[j][6],td=tr.insertCell();
+    td.textContent=v==null?'':t==='d'?new Date((v-25569)*864e5).toLocaleDateString('pt-BR',{timeZone:'UTC'}):t==='m'?v.toLocaleString('pt-BR',{minimumFractionDigits:2}):v;
+    if(t==='m')td.style.textAlign='right'})});
+  $('res').hidden=false;$('msg').textContent=''}
+
+function load(file){
+  if(!file)return;const fr=new FileReader();
+  fr.onload=()=>{try{parse(new TextDecoder('windows-1252').decode(fr.result),file.name)}catch(e){OUT=null;$('res').hidden=true;alert('Não foi possível ler o arquivo: '+e.message)}};
+  fr.readAsArrayBuffer(file)}
+const dz=$('drop'),fi=$('f');
+dz.onclick=()=>fi.click();fi.onchange=()=>load(fi.files[0]);
+dz.ondragover=e=>{e.preventDefault();dz.classList.add('on')};dz.ondragleave=()=>dz.classList.remove('on');
+dz.ondrop=e=>{e.preventDefault();dz.classList.remove('on');load(e.dataTransfer.files[0])};
+
+$('dl').onclick=()=>{
+  if(!OUT)return;const m=$('msg');
+  try{
+    XLSX.writeFile(OUT.wb,OUT.fn);
+    m.textContent='Download iniciado: '+OUT.fn;
+  }catch(e){m.textContent='Falha ao gerar o arquivo ('+e.message+').'}};
+</script>
+</body>
+</html>
